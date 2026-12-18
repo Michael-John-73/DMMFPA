@@ -4,7 +4,7 @@ This repository distributes the code and numerical measurements for predicting w
 
 ## Download
 
-The reproduction archive is distributed through the [releases page](https://github.com/Michael-John-73/DMMFPA/releases) as `MBRS_reproduction.zip`.
+[Download MBRS_reproduction.zip](https://github.com/Michael-John-73/DMMFPA/releases/download/v1.0.0/MBRS_reproduction.zip) from [release v1.0.0](https://github.com/Michael-John-73/DMMFPA/releases/tag/v1.0.0).
 
 File size: 116,281,680 bytes. SHA-256:
 
