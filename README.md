@@ -1,14 +1,14 @@
 # Decoder Margins Predict MBRS Failures and Guide Audits Under Repeated JPEG Recompression
 
-A service can verify ten of every 100 requests by comparing decoded messages with their references. Which ten should it select before the last JPEG recompression? We evaluate this decision under a fixed MBRS configuration. A message fails if any of the 256 decoded bits differs from the reference.
+We ranked verification requests before the final JPEG recompression in a fixed MBRS configuration, with a quota of ten checks per 100 requests on each path. We defined whole-message decoding failure as any error in the 256-bit reference payload.
 
 In the **160,000-request primary test**, adding pre-final decoder margins to a start-only model improved failure prediction on established paths and increased detections on both established and held-out paths. In the **400,000-request independent test**, we used the updated score to break ties in the number of changed bits. Compared with the bit-change rule alone, this raised precision among the ten checks by **4.47 percentage points on COCO** and **4.75 points on Open Images**. The combined policy detected more failed requests but reached fewer distinct source-image groups than the bit-change rule.
 
-**[Download MBRS_reproduction.zip](https://github.com/Michael-John-73/DMMFPA/releases/download/v1.0.0/MBRS_reproduction.zip)** · [Release v1.0.0](https://github.com/Michael-John-73/DMMFPA/releases/tag/v1.0.0) · 144,299,082 bytes
+**[Download MBRS_reproduction.zip](https://github.com/Michael-John-73/DMMFPA/releases/download/v1.0.0/MBRS_reproduction.zip)** · [Release v1.0.0](https://github.com/Michael-John-73/DMMFPA/releases/tag/v1.0.0) · 144,299,081 bytes
 
-SHA-256 `89db3fb429836f5accc4f357edf31dc5f9b2a5fa21232865610bb1bf65f23580`
+SHA-256 `987a0db4d6ed4ba683848ca785eeacd71bcb85e69bd9247f25deb02facf4b921`
 
-The archive includes Python code, frozen recurrent weights, de-identified measurements, reference results and the post hoc analyses for Tables 3, 6(c) and 13. [Reproduction commands](#5-reproduce-the-analysis) and the [guide to figures and tables](#6-files-and-paper-results) appear below. All five figures come from the paper PDF.
+The archive includes Python code, frozen recurrent weights, de-identified measurements, reference results and the post hoc analyses for Tables 3, 6(c) and 13. [Reproduction commands](#5-reproduce-the-analysis) and the [guide to figures and tables](#6-files-and-paper-results) appear below. The five figures show the protocol and audit results reported in the paper.
 
 ## 1. Prediction and audit protocol
 
@@ -20,8 +20,8 @@ For each request, we fix its planned JPEG path and predict failure **before the 
 |---|---|
 | **S — start-only** | 19 path features, 29 starting-image features, and the prediction from a frozen GRU |
 | **U — pre-final update** | The same starting inputs as S, plus seven quantiles of the pre-final absolute decoder margins. We fit and calibrate U separately. |
-| **Refitted GRU** | Start-only comparator selected for Brier loss on the COCO selection split |
-| **Five-GRU ensemble** | Start-only comparator selected for audit yield on the COCO selection split |
+| **Refitted GRU** | Start-only comparator. We selected it by Brier loss on the COCO comparator-selection split. |
+| **Five-GRU ensemble** | Start-only comparator. We selected it by audit yield on the COCO comparator-selection split. |
 | **P — path-and-margin model** | Lightweight comparator using path features and the same seven pre-final margins |
 | **D — bit-change rule** | Number of bit decisions that changed between the starting and pre-final images, equivalent in rank to the fraction of 256 bits that changed |
 | **D → U and D → P** | Follow-up policies that rank by D first and use U or P to break ties at the verification cutoff |
@@ -60,7 +60,7 @@ We used COCO train2017 and the Open Images test split. We screened images for pr
 
 ## 3. Primary test
 
-We measure Brier loss reduction and additional detected failures per 1,000 **evaluated requests**. We form paired contrasts on the same requests, aggregate over 40 blocks per source, and compare each one-sided 97.5% lower bound with its prespecified minimum. Each hypothesis requires all its component contrasts to pass before the next hypothesis is tested.
+We measured Brier loss reduction and additional failures detected per 1,000 **evaluated requests**. We paired the contrasts on the same requests, aggregated them over 40 blocks per source, and compared each one-sided 97.5% lower bound with its prespecified minimum. We advanced to the next hypothesis only when all component contrasts met their criteria.
 
 | Article hypothesis | Test | Result |
 |---|---|---:|
@@ -105,7 +105,7 @@ We kept the quota at ten checks per 100 requests. D → U first selects requests
 | COCO | 320,000 | 32,000 | 24,033 | 23,702 | 23,421 | **25,462** | 25,072 |
 | Open Images | 80,000 | 8,000 | 6,182 | 6,319 | 6,241 | **6,562** | 6,437 |
 
-The five policy columns count detected failures. Figure 5 expresses the paired differences per 1,000 requests. Each interval applies to one comparison.
+The five policy columns report the number of detected failures. Figure 5 expresses the paired differences per 1,000 requests. Each interval applies to one comparison.
 
 ![Figure 5. Fixed-quota gains of D → U over D, U and D → P, including new and persistent failures relative to D](figures/figure-5-followup.png)
 
@@ -115,9 +115,9 @@ The five policy columns count detected failures. Figure 5 expresses the paired d
 
 The cutoff fell within a tie at zero changed bits in 30% of queues in each source. These queues occurred on six short paths (BA, AC, BAC, AAB, BAA and BBC) and accounted for the entire net gain in new failures over D. The path breakdown is descriptive.
 
-### How many source groups did the audit reach?
+### Coverage of distinct source-image groups
 
-Table 6(c) counts each source group once if a policy detected a failure in any of its 40 requests. Each group contributed two messages on 20 paths. All group counts and the last two policies are **post hoc**. The denominator for group coverage is 8,000 on COCO and 2,000 on Open Images.
+For Table 6(c), we counted each source-image group once if a policy detected a failure in any of its 40 requests. Each group contributed two messages on 20 paths. All group counts and the last two policies are **post hoc**. The denominator for group coverage is 8,000 on COCO and 2,000 on Open Images.
 
 | Policy | COCO detections | COCO groups | Open Images detections | Open Images groups |
 |---|---:|---:|---:|---:|
@@ -131,7 +131,7 @@ Table 6(c) counts each source group once if a policy detected a failure in any o
 
 At the same quota, D → U detected 430 and 120 more failures than D → d₀, and 465 and 86 more than D → S. Relative to D, it reached 469 fewer COCO groups and 132 fewer Open Images groups. Several failed requests can come from the same group. The near-zero changes in persistent detections also conceal substantial turnover. D alone found 2,432 and 405 persistent failures that D → U missed. D → U alone found 2,434 and 403 that D missed.
 
-### How did the gain vary across paths?
+### Path-specific audit yield
 
 Table 13 gives **post hoc**, individual 95% paired intervals for D → U minus D per 1,000 requests. On BAC the gains were 32.06 [29.39, 34.73] on COCO and 33.00 [28.02, 37.98] on Open Images. On ABCA they were −0.75 [−1.44, −0.06] and −0.25 [−1.13, 0.63]. Only the six paths with cutoff ties at zero had intervals entirely above zero in both sources. These intervals have no multiplicity adjustment. We made no path-specific hypothesis decisions.
 
