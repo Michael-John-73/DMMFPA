@@ -2,11 +2,11 @@
 
 We ranked verification requests before the final JPEG recompression in a fixed MBRS configuration, with a quota of ten checks per 100 requests on each path. We defined whole-message decoding failure as any error in the 256-bit reference payload.
 
-In the **160,000-request primary test**, adding pre-final decoder margins to a start-only model improved failure prediction on established paths and increased detections on both established and held-out paths. In the **400,000-request independent test**, we used the updated score to break ties in the number of changed bits. Compared with the bit-change rule alone, this raised precision among the ten checks by **4.47 percentage points on COCO** and **4.75 points on Open Images**. The combined policy detected more failed requests but reached fewer distinct source-image groups than the bit-change rule.
+In the **160,000-request primary test**, adding pre-final decoder margins to a start-only model reduced mean Brier loss on the established path panels and increased detections on the established and held-out path panels. In the **400,000-request independent test**, we used the updated score to break ties in the number of changed bits. Compared with the bit-change rule alone, this raised precision among the ten checks by **4.47 percentage points on COCO** and **4.75 points on Open Images**. The combined policy detected more failed requests but reached fewer distinct source-image groups than the bit-change rule.
 
-**[Download MBRS_reproduction.zip](https://github.com/Michael-John-73/DMMFPA/releases/download/v1.0.0/MBRS_reproduction.zip)** · [Release v1.0.0](https://github.com/Michael-John-73/DMMFPA/releases/tag/v1.0.0) · 144,299,081 bytes
+**[Download MBRS_reproduction.zip](https://github.com/Michael-John-73/DMMFPA/releases/download/v1.0.0/MBRS_reproduction.zip)** · [Release v1.0.0](https://github.com/Michael-John-73/DMMFPA/releases/tag/v1.0.0) · 144,299,151 bytes
 
-SHA-256 `987a0db4d6ed4ba683848ca785eeacd71bcb85e69bd9247f25deb02facf4b921`
+SHA-256 `e541b0355eb39a39b59b1260ead7284187e9851d6f052ce954dfe6198cd130b1`
 
 The archive includes Python code, frozen recurrent weights, de-identified measurements, reference results and the post hoc analyses for Tables 3, 6(c) and 13. [Reproduction commands](#5-reproduce-the-analysis) and the [guide to figures and tables](#6-files-and-paper-results) appear below. The five figures show the protocol and audit results reported in the paper.
 
