@@ -1,14 +1,14 @@
 # Decoder Margins Predict MBRS Failures and Guide Audits Under Repeated JPEG Recompression
 
-Before the last JPEG recompression, which ten of every 100 watermarked images should a service select for subsequent verification? We study this decision with a fixed MBRS watermarking system. A request fails if any of the 256 decoded bits differs from the reference message.
+A service can verify ten of every 100 watermarked images against their reference messages. Which ten should it select before the last JPEG recompression? We evaluate this decision under a fixed MBRS configuration. A message fails if any of the 256 decoded bits differs from the reference.
 
-In the **160,000-request primary test**, decoder margins observed just before the last step improved audit yield over start-only models. In an **independent test of 400,000 requests**, using those margins to break ties in the number of changed bits raised precision among checks by **4.47 percentage points on COCO** and **4.75 on Open Images** relative to the bit-change rule. The follow-up timing study remains incomplete.
+In the **160,000-request primary test**, adding pre-final decoder margins to a start-only model improved failure prediction on established paths and increased detections on both established and held-out paths. In the **400,000-request independent test**, we used the updated score to break ties in the number of changed bits. Compared with the bit-change rule alone, this raised precision among the ten checks by **4.47 percentage points on COCO** and **4.75 points on Open Images**.
 
-**[Download MBRS_reproduction.zip](https://github.com/Michael-John-73/DMMFPA/releases/download/v1.0.0/MBRS_reproduction.zip)** · [Release v1.0.0](https://github.com/Michael-John-73/DMMFPA/releases/tag/v1.0.0) · 121,683,437 bytes
+**[Download MBRS_reproduction.zip](https://github.com/Michael-John-73/DMMFPA/releases/download/v1.0.0/MBRS_reproduction.zip)** · [Release v1.0.0](https://github.com/Michael-John-73/DMMFPA/releases/tag/v1.0.0) · 120,061,141 bytes
 
-SHA-256 `c4539ccbcea5aa185619aba520b651244c6b27ef7b5fcc3ef841736eb9edac55`
+SHA-256 `1a53cc2083fc391241e0f72293fe644ce87333bb2864adc7280b56849e945140`
 
-The archive includes Python code, frozen recurrent weights, de-identified measurements and reference results. [Reproduction commands](#5-reproduce-the-analysis) and the [guide to figures and tables](#6-files-and-paper-results) appear below. All six figures come from the paper PDF.
+The archive includes Python code, frozen recurrent weights, de-identified measurements and reference results. [Reproduction commands](#5-reproduce-the-analysis) and the [guide to figures and tables](#6-files-and-paper-results) appear below. All five figures come from the paper PDF.
 
 ## 1. Prediction and audit protocol
 
@@ -55,7 +55,7 @@ We excluded the held-out paths and their extensions from primary model developme
 | Independent test | 8,000 COCO groups and 2,000 Open Images groups, in 160 and 40 blocks of 50 groups, respectively |
 | Runtime environment | NVIDIA RTX 5080, Python 3.12, PyTorch 2.7.1, and CUDA 12.8 |
 
-We screened images for prior exposure and near duplicates. We fitted, calibrated and selected the models on COCO development groups and kept them fixed for the independent test.
+We used COCO train2017 and the Open Images test split. We screened images for prior exposure and near duplicates. We fitted, calibrated and selected the models on COCO development groups and kept them fixed for the independent test.
 
 ## 3. Primary test
 
@@ -63,10 +63,10 @@ We measure Brier loss reduction and additional detected failures per 1,000 **eva
 
 | Article hypothesis | Test | Result |
 |---|---|---:|
-| **H_P** (`H9` in the files) | Brier loss reduction greater than 0.005 on established COCO panels | **4/4** |
-| **H_Q** (`H10`) | More than five additional failures per 1,000 on established COCO panels | **4/4** |
-| **H_D** (`H11a`) | Both endpoints on established Open Images panels | **8/8** |
-| **H_R** (`H11b`) | More than five additional failures per 1,000 on held-out panels in both sources | **8/8** |
+| **H9** (H_P) | Brier loss reduction greater than 0.005 on established COCO panels | **4/4** |
+| **H10** (H_Q) | More than five additional failures per 1,000 on established COCO panels | **4/4** |
+| **H11a** (H_D) | Both endpoints on established Open Images panels | **8/8** |
+| **H11b** (H_R) | More than five additional failures per 1,000 on held-out panels in both sources | **8/8** |
 
 The update reduced mean Brier loss by **0.0324–0.0617** against the two start-only probability comparators on established panels. It detected **13.17–20.75** additional failures per 1,000 against the two start-only audit comparators across established and held-out panels. We report the eight held-out probability contrasts (`H11c`) separately as descriptive estimates.
 
@@ -81,6 +81,8 @@ The update reduced mean Brier loss by **0.0324–0.0617** against the two start-
 
 A **persistent failure** occurs at both the pre-final and final steps. A **new failure** follows pre-final success. Relative to S, U detected more persistent failures and fewer new ones. Relative to D, U detected more new failures and fewer persistent ones. We assigned these categories after selection using the reference payloads.
 
+At ten checks, U and D differed by just one detection on COCO. Each found more than 2,600 failures that the other missed. In the primary quota analysis, U detected more failures than D at five checks per queue and fewer at twenty. These differences motivated an independent test of tie-breaking.
+
 ![Figure 3 from the paper showing differences in persistent and new failures detected](figures/figure-3-failure-types.png)
 
 ### Calibration on held-out paths
@@ -89,22 +91,7 @@ A ranking gain can coexist with poor probability calibration. With the frozen CO
 
 ![Figure 4 from the paper showing observed failure rates against calibrated risk by panel](figures/figure-4-calibration.png)
 
-In a separate development analysis, increasing the calibration sample from 250 to 1,000 group draws reduced the standard deviation of U’s fitted slope from 0.04224 to 0.02022. No selected set changed across the 5,000 repeated fits of S and U. Table 14 reports the fitting cost and sensitivity to sample size.
-
-### Time-budget comparison
-
-On the RTX 5080 we evaluated cached pre-final scores, fresh pre-final decoding, prefix replay and a post hoc comparison including a final-margin policy. We counted detections only for batches verified within **1.879–1.881 seconds per 100 requests**. The table summarizes the cached-score condition.
-
-| Policy | COCO failures per 1,000 | Open Images failures per 1,000 |
-|---|---:|---:|
-| U | 63.63 | 42.78 |
-| P | 73.45 | 77.21 |
-| D | 74.94 | 77.26 |
-| Exhaustive verification | 375.19 | 403.55 |
-
-D and P each detected more failures than U in all eight source–scenario combinations at the primary deadline. Exhaustive verification had unrestricted access to the reference messages and detected every failure. We accounted for cache preparation separately. Figure 5 shows a post hoc comparison of the same recorded measurements at two deadlines. The extended deadline favored U on the established short paths in both sources.
-
-![Figure 5. Differences in failures detected by U versus D and P at 1.88 and 2.82 seconds, by path panel and source](figures/figure-5-time-budget.png)
+In a separate development analysis, increasing the calibration sample from 250 to 1,000 group draws reduced the standard deviation of U’s fitted slope from 0.04224 to 0.02022. No selected set changed across the 5,000 repeated fits of S and U. Table 12 reports the fitting cost and sensitivity to sample size.
 
 ## 4. Independent test of tie-breaking
 
@@ -115,15 +102,15 @@ We kept the quota at ten checks per 100 requests. D → U first selects requests
 | COCO | 320,000 | 32,000 | 24,033 | 23,702 | 23,421 | **25,462** | 25,072 |
 | Open Images | 80,000 | 8,000 | 6,182 | 6,319 | 6,241 | **6,562** | 6,437 |
 
-The five policy columns count detected failures. Figure 6 expresses the paired differences per 1,000 requests. Each interval applies to one comparison.
+The five policy columns count detected failures. Figure 5 expresses the paired differences per 1,000 requests. Each interval applies to one comparison.
 
-![Figure 6. Fixed-quota gains of D → U over D, U and D → P, including new and persistent failures relative to D](figures/figure-6-followup.png)
+![Figure 5. Fixed-quota gains of D → U over D, U and D → P, including new and persistent failures relative to D](figures/figure-5-followup.png)
 
 - **H12 met all four criteria.** D → U detected 1,429 more failures than D on COCO and 380 more on Open Images. The gains over U were 1,760 and 243. H12 required positive gains. The gains over D were 4.466 and 4.750 per 1,000 requests, below the separate five-per-1,000 margin used for start-only comparisons.
 - **H13 met all four criteria.** Relative to D, D → U detected 1,427 and 382 more new failures. Persistent detections changed by +2 and −2. The lower bounds of −0.085 and −0.178 per 1,000 exceeded the noninferiority margin of −0.5. U alone found the most new failures.
-- **H14 remains undecided.** D → U found 390 and 125 more failures than D → P at the fixed quota. Timing covered only 1,692 of 4,000 queues (40,608 of 96,000 planned measurements). These partial measurements cannot establish a deadline advantage.
+- **Additional comparison.** D → U detected 390 more failures than D → P on COCO and 125 more on Open Images. This descriptive comparison changes several model features at once. It cannot isolate the effect of the recurrent score.
 
-A tie at zero changed bits occurred at the cutoff in 30% of queues in each source. All additional new failures relative to D came from these queues on six short paths. This breakdown describes where the observed gains arose.
+The cutoff fell within a tie at zero changed bits in 30% of queues in each source. These queues occurred on six short paths (BA, AC, BAC, AAB, BAA and BBC) and accounted for the entire net gain in new failures over D. The path breakdown is descriptive.
 
 ## 5. Reproduce the analysis
 
@@ -138,7 +125,7 @@ The portable run writes `report.json` and produces `MATCH`, 18 matching rank dig
 
 ### Independent test, sample-size planning and calibration
 
-The following commands reconstruct the pilot power calculation, all two million follow-up ranks, the fixed-quota comparisons, the available timing summaries and the calibration sensitivity analysis. The `--plot` option generates Figure 6.
+These commands reproduce the pilot sample-size search, the two million ranks for the five follow-up policies, the fixed-quota comparisons and the development-only calibration analysis. The `--plot` option generates the plot in Figure 5.
 
 ```powershell
 python -m pip install -r requirements-followup.txt
@@ -147,11 +134,13 @@ python -I -B -X utf8 reproduce_followup.py --out ../results-followup --plot
 python -I -B -X utf8 reproduce_calibration_size.py --out ../results-calibration-size
 ```
 
-The planning script evaluates 25 sample-size pairs under two scenarios. Its simulated power estimates apply to the planned complete study. The calibration script summarizes 600 recorded CPU timings. Its optional `--benchmark` flag measures solver time locally.
+We evaluated 25 sample-size pairs under two scenarios with 10,000 resamples per pair and scenario. The full prespecified design determined the allocation of 8,000 COCO groups and 2,000 Open Images groups. At this allocation, the conservative 95% Wilson lower bounds on simulated success were 98.63% through H12 and 94.39% through H13. The archive documents how the pilot counts reproduce the allocation in `followup_power/README.md`.
 
-### Primary figures and deadline comparisons
+The calibration analysis reproduces 5,000 resampled fits and summarizes 600 recorded CPU measurements of the calibration solver. The optional `--benchmark` flag repeats the 600 solver measurements on the local CPU.
 
-Use `audit_time_budget.pdf` in `../primary-conditional` for Figure 5. It shows both deadlines by panel. The file with the same name in `../plots` summarizes the original timing analysis.
+### Primary figures and quota sensitivity
+
+The first command draws Figures 3 and 4. The second writes `quota_contrasts.csv` with 28 paired comparisons across verification quotas. Figure 2 uses the primary contrasts listed below.
 
 ```powershell
 python -I -B -X utf8 plot_results.py --evidence ../results-portable --output ../plots
@@ -160,7 +149,7 @@ python -I -B -X utf8 conditional_results.py --package . --predictions ../results
 
 ### Additional checks
 
-The strict CUDA run recomputes recurrent outputs from the weights and checks them against the archived values. It uses a compatible PyTorch 2.7.1 and CUDA 12.8 environment. GPU or software changes can affect exact numerical agreement.
+The strict CUDA run recomputes recurrent outputs from the weights and checks them against the archived values. In our RTX 5080 run, all ranks matched. It uses a compatible PyTorch 2.7.1 and CUDA 12.8 environment. GPU or software changes can affect exact numerical agreement.
 
 ```powershell
 python -I -B -X utf8 reproduce.py --engine cuda --out ../results-cuda
@@ -193,7 +182,7 @@ The paths below are relative to the extracted archive unless marked as regenerat
 | `data/design.json`, `DATA.md` | Paths, data layout, role boundaries, and assumptions |
 | `data/models.npz`, `data/development.npz` | Frozen weights, fitting states and events, and calibration inputs |
 | `data/test_inputs.npz`, `data/order.npz`, `data/outcomes.npz` | Prediction inputs, tie priorities, and post-selection evaluation outcomes |
-| `data/selection.npz`, `data/pilot.npz`, `data/timings.npz` | Comparator selection, design simulations, and recorded timing data |
+| `data/selection.npz`, `data/pilot.npz` | Comparator selection and primary design simulations |
 | `reproduce.py`, `core.py`, `gru.py`, `predict.py`, `refit.py` | Recurrent evaluation, fitting, calibration, rankings, and analysis |
 | `evidence/` | Reference CSV files, aggregate verification, calculation descriptions, and feature schema |
 | `followup/`, `followup_power/`, `calibration_size/` | Independent test, pilot planning and development-only calibration measurements |
@@ -205,20 +194,20 @@ The paths below are relative to the extracted archive unless marked as regenerat
 | Figure 2 and Table 2 | `contrasts.csv` and `block_effects.csv` from the primary run |
 | Figure 3 and Tables 3–4 | `quota.csv`, `transitions.csv`, `overlap.csv` and `bit_errors.csv` |
 | Figure 4 and Table 5 | `panel_scores.csv`, `path_scores.csv` and `reliability.csv` |
-| Figure 5 and Table 10 | `cached_contrasts.csv`, `cost_table.csv`, `timing_attempts.csv`, `timing_completion.csv` and `stress_budgets.csv` |
-| Figure 6 and Tables 6–7 | `audit_followup.pdf`, `followup_tables.tex`, `contrasts.csv` and `timing.csv` from the independent test |
-| Table 8 | `state_replacement.csv` and the separate exploratory results in `exploration.csv` |
-| Table 9 and primary sample-size planning | `contrasts.csv`, `power.csv` and `selection.csv` |
-| Tables 11–12 | `ablation.csv`, `policy_sensitivity.csv` and `stress_queue_summary.csv` |
-| Table 13 | `worked_queue.csv`, `worked_outcomes.csv` and `parameters.json` |
-| Table 14 | `fits.csv`, `summary.csv` and `timing_summary.csv` from the calibration analysis |
+| Figure 5 and Table 6 | `audit_followup.pdf`, `followup_tables.tex`, `quota.csv` and `contrasts.csv` from the independent test |
+| Table 7 | `state_replacement.csv` and the separate exploratory results in `exploration.csv` |
+| Table 8 and primary sample-size planning | `contrasts.csv`, `power.csv` and `selection.csv` |
+| Table 9 | `ablation.csv` and `evidence/ablation_blocks.csv` |
+| Table 10 | `policy_sensitivity.csv`, `stress_queue_summary.csv` and `quota_contrasts.csv` |
+| Table 11 | `worked_queue.csv`, `worked_outcomes.csv` and `parameters.json` |
+| Table 12 | `fits.csv`, `summary.csv` and `timing_summary.csv` from the calibration analysis |
 | Follow-up sample-size planning | `planning_inputs.npz`, `power_grid.csv` and `decision.json` |
 
-In the earlier experiment, replacing the simulated penultimate state with an observation reduced raw Brier loss within a frozen transition model by 0.007327 on short paths and 0.010023 on long paths. That experiment involved a separate roster of 4,640 source groups. We use it to motivate the later direct prediction experiment.
+In the earlier experiment, replacing the simulated penultimate state with an observation reduced raw Brier loss within a frozen transition model by 0.007327 on short paths and 0.010023 on long paths. That experiment involved a separate roster of 4,640 source groups. It motivated the direct prediction experiment.
 
 ## 7. Scope and limitations
 
 - The experiment covers one MBRS checkpoint, one resolution, one payload length, and one codec implementation. The held-out sequences use the same JPEG operators as the established sequences.
-- We reconstruct estimates from measured states, unsigned margins, bit-change counts, and outcomes. The package excludes photographs, watermarked images, reference payloads, private access logs, source identifiers, and the MBRS network weights. Reproduction starts from recorded measurements. It does not regenerate images or retrain MBRS or the recurrent models.
+- We reconstruct estimates from measured states, unsigned margins, bit-change counts, and outcomes. The ZIP excludes photographs, watermarked images, reference payloads, private access logs, source identifiers, and the MBRS network weights. Reproduction starts from recorded measurements. It does not regenerate images or retrain MBRS or the recurrent models.
 - Shared path prefixes can reveal some shorter-path outcomes retrospectively. The checks reconstruct S and U separately for each path without cross-path observations, bit-change counts, or final outcomes.
-- The time-budget analysis reaggregates recorded measurements under the tested conditions. It does not measure throughput on another machine.
+- All policy comparisons use a specified number of checks per queue. The results concern detections at those quotas. They establish no advantage in processing speed or computational cost.
